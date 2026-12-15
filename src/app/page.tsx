@@ -2,7 +2,7 @@ import Image from "next/image";
 import { CheckCircle, MessageCircle, BookOpen, Users, ArrowRight, Frown, CircleHelp, TrendingDown, ChevronDown, MapPin, Quote } from "lucide-react";
 import HeroSlider from "@/components/HeroSlider";
 import Header from "@/components/Header";
-import { CTA_LABEL, HP_SOKUDOKU_URL, HP_URL, HP_VOICES_URL, LINE_URL, MAP_URL, SCHOOL_ADDRESS } from "@/lib/site";
+import { CTA_LABEL, LINE_URL, MAP_URL, SCHOOL_ADDRESS } from "@/lib/site";
 
 // 掲載している事実は、すべて竹内さんのHP（yuma-english.com の「英検対策コース」「私たちについて」「よくあるご質問」「受講生様・保護者様の声」）から取っている。
 // 「|」で区切った言葉のまとまりごとに折り返す（日本語が言葉の途中で改行されないように）
@@ -10,9 +10,23 @@ function Phrases({ text }: { text: string }) {
   return <>{text.split("|").map((part, i) => <span key={i} className="inline-block">{part}</span>)}</>;
 }
 
+// 1時間ごとにページを作り直す（下の「1月の英検」の案内を、期限のあと自動で戻すため）
+export const revalidate = 3600;
+
+// インスタ広告（2026年12月〜）と同じ言葉を最初に出す。第3回英検の最終日（2027-01-24）を過ぎたら、元の文に戻る
+const HERO_LABEL = "富士市｜小中高生の保護者様へ";
+const HERO_LABEL_JANUARY = "富士市｜1月の英検に向けて、今から対策";
+const JANUARY_LABEL_ENDS = Date.parse("2027-01-25T00:00:00+09:00");
+
 const HERO_FACTS = ["対面・オンライン", "週1回レッスン", "小2ごろ〜高校生"];
 
 const VOICES = [
+  {
+    // HP /1763（2025年10月の英検）保護者様のコメント 1・5 から抜粋。\u2060 は「2」と「か月」の間で改行させない印
+    label: "小学5年生・英検2級 合格",
+    who: "保護者様",
+    text: "準2級プラスを8月に受験してから、まだ2\u2060か月ほどしか経っておらず、2級に挑戦して合格できるのかという不安はありました。先生のサポート通りに取り組むことで、短期間でも確実に力は伸び、結果につながると感じました。",
+  },
   {
     label: "小学6年生・英検準2級 合格",
     who: "保護者様",
@@ -58,6 +72,8 @@ const FAQS = [
 ];
 
 export default function Home() {
+  const heroLabel = new Date().getTime() < JANUARY_LABEL_ENDS ? HERO_LABEL_JANUARY : HERO_LABEL;
+
   return (
     <div className="min-h-screen font-sans text-gray-800 bg-white">
       <Header />
@@ -67,7 +83,7 @@ export default function Home() {
         <div className="container mx-auto px-4 grid lg:grid-cols-2 gap-8 items-center">
           <div className="space-y-5 text-center lg:text-left z-10">
             <div className="inline-block bg-yellow-300 text-yellow-900 font-bold px-4 py-1 rounded-full text-sm md:text-base mb-1 motion-safe:animate-bounce">
-              富士市｜小中高生の保護者様へ
+              {heroLabel}
             </div>
             <h1 className="text-[1.7rem] sm:text-3xl lg:text-4xl xl:text-5xl font-bold leading-tight text-gray-900 tracking-tight">
               <span className="whitespace-nowrap">英語が苦手な子でも</span><br />
@@ -86,7 +102,7 @@ export default function Home() {
               ))}
             </ul>
             <div className="pt-1">
-              <p className="text-sm font-bold text-orange-700 mb-2">＼ 体験は無料です ／</p>
+              <p className="text-sm font-bold text-orange-700 mb-2">＼ 体験レッスン無料・相談だけでもOK ／</p>
               <a
                 href={LINE_URL}
                 data-cta="hero"
@@ -306,16 +322,6 @@ export default function Home() {
               {CTA_LABEL}
             </a>
             <p className="text-xs text-gray-600 mt-2"><Phrases text="※読書速度チェック（無料）も|LINEからお申し込みいただけます" /></p>
-            <p className="mt-4">
-              <a
-                href={HP_SOKUDOKU_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block py-3 text-gray-700 font-bold underline underline-offset-4 decoration-yellow-500"
-              >
-                速読解力トレーニングを詳しく見る（ホームページ）
-              </a>
-            </p>
           </div>
         </div>
       </section>
@@ -327,7 +333,7 @@ export default function Home() {
             <span className="inline-block">保護者様・生徒さんの</span><span className="marker">喜びの声</span>
           </h2>
           <p className="text-center text-sm text-gray-600 mb-12">実際にいただいた声から、一部を抜粋しています</p>
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {VOICES.map((voice) => (
               <figure key={voice.label} className="bg-white p-6 pt-8 rounded-2xl shadow-md relative">
                 <div className="absolute -top-4 left-4 bg-yellow-400 text-yellow-900 font-bold py-1 px-3 rounded-lg shadow-sm text-sm">
@@ -341,16 +347,6 @@ export default function Home() {
               </figure>
             ))}
           </div>
-          <p className="text-center mt-8">
-            <a
-              href={HP_VOICES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block py-3 text-gray-700 font-bold underline underline-offset-4 decoration-yellow-500"
-            >
-              合格ストーリーをもっと読む（ホームページ）
-            </a>
-          </p>
 
           {/* Badges */}
           <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -610,11 +606,6 @@ export default function Home() {
             <p>〒416-0949 {SCHOOL_ADDRESS}</p>
             <p className="mt-1">代表：竹内 裕馬</p>
             <p className="mt-2">富士市の小中高生向け英検対策・伴走型サポート</p>
-            <p className="mt-4">
-              <a href={HP_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 text-gray-300 underline underline-offset-4">
-                ホームページ（yuma-english.com）
-              </a>
-            </p>
           </div>
           <div className="border-t border-gray-800 pt-8 text-center text-sm">
             &copy; {new Date().getFullYear()} Yuma English House. All Rights Reserved.
